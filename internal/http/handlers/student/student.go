@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strconv"
 
 	"github.com/go-playground/validator"
 	"github.com/kanishkaag26/students-api/internal/storage"
@@ -54,6 +55,29 @@ func New(storage storage.Storage) http.HandlerFunc {
 		// response.WriteJson(w, http.StatusCreated, map[string]string{"success": "OK"})
 
 		response.WriteJson(w, http.StatusCreated, map[string]int64{"id": lastId})
+
+	}
+}
+
+func GetById(storage storage.Storage) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		slog.Info("getting user id", slog.String("id", id))
+
+		intId, err := strconv.ParseInt(id, 10, 64)
+		if err != nil {
+			slog.Info("cannot convert to int64", slog.String("error", err.Error()))
+			response.WriteJson(w, http.StatusBadRequest, response.GeneralError(err))
+			return
+		}
+
+		student, err := storage.GetStudentById(intId)
+		if err != nil {
+			slog.Info("error getting user", slog.String("id", id))
+			response.WriteJson(w, http.StatusInternalServerError, response.GeneralError(err))
+		}
+
+		response.WriteJson(w, http.StatusOK, student)
 
 	}
 }
