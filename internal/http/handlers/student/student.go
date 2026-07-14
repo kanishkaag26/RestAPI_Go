@@ -118,3 +118,43 @@ func DeleteById(storage storage.Storage) http.HandlerFunc {
 		response.WriteJson(w, http.StatusOK, "succesfully deleted")
 	}
 }
+
+func UpdateById(storage storage.Storage) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		slog.Info("getting user id", slog.String("id", id))
+
+		intId, err := strconv.ParseInt(id, 10, 64)
+		if err != nil {
+			slog.Info("cannot convert to int", slog.String("err",err.Error()))
+			response.WriteJson(w, http.StatusBadRequest, response.GeneralError(err))
+		}
+
+		slog.Info("updating the student")
+
+		var student types.Student
+
+		err = json.NewDecoder(r.Body).Decode(&student)
+		if err == io.EOF {
+			response.WriteJson(w, http.StatusBadRequest, response.GeneralError(err))
+			return
+		}
+		if err != nil {
+			response.WriteJson(w, http.StatusBadRequest, response.GeneralError(err))
+			return
+		}
+
+		student, err = storage.UpdateById(
+			intId,
+			student.Name,
+			student.Email,
+		)
+		if err != nil {
+			response.WriteJson(w, http.StatusInternalServerError, response.GeneralError(err))
+			return
+		}
+		slog.Info("user updated successfully", slog.String("id", id))
+
+		response.WriteJson(w, http.StatusOK, student)
+	}
+}

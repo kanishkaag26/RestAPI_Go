@@ -131,3 +131,42 @@ func (s *Sqlite) DeleteById(id int64) error {
 
 	return nil
 }
+
+func (s *Sqlite) UpdateById(id int64, name string, email string) (types.Student, error) {
+	stmt, err := s.Db.Prepare("UPDATE students SET name=?, email=? WHERE id=?")
+	if err != nil {
+		return types.Student{}, err
+	}
+
+	defer stmt.Close()
+
+	res, err := stmt.Exec(name, email, id)
+	if err != nil {
+		return types.Student{}, err
+	}
+
+	rowsaffected, err := res.RowsAffected()
+	if err != nil {
+		return types.Student{}, fmt.Errorf("error in getting rowsaffected %w", err)
+	}
+
+	if rowsaffected == 0 {
+		return types.Student{}, fmt.Errorf("no student found with id %d", id)
+	}
+
+	var student types.Student
+
+	stmt2, err := s.Db.Prepare("SELECT id, name, email, age FROM students WHERE id=?")
+	if err != nil {
+		return types.Student{}, err
+	}
+
+	defer stmt2.Close()
+
+	err = stmt2.QueryRow(id).Scan(&student.Id, &student.Name, &student.Email, &student.Age)
+	if err != nil {
+		return types.Student{}, err
+	}
+
+	return student, nil
+}
