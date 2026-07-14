@@ -107,3 +107,27 @@ func (s *Sqlite) GetStudents() ([]types.Student, error) {
 
 	return students, nil
 }
+
+func (s *Sqlite) DeleteById(id int64) error {
+	stmt, err := s.Db.Prepare("DELETE FROM students WHERE id = ?")
+	if err != nil {
+		return err
+	}
+
+	defer stmt.Close()
+
+	res, err := stmt.Exec(id)
+	if err != nil {
+		return err
+	}
+
+	rowsaffected, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("error in getting rows affected %w", err)
+	}
+	if rowsaffected == 0 {
+		return fmt.Errorf("no user found with id %d", id)
+	}
+
+	return nil
+}
